@@ -1,0 +1,23 @@
+--- 2mm.c
++++ 2mm.c
+@@ -37,16 +37,16 @@
+   *beta = 1.2;
+   for (i = 0; i < ni; i++)
+     for (j = 0; j < nk; j++)
+-      A[i][j] = (DATA_TYPE) ((i*j+1) % ni) / ni;
++      A[i][j] = (DATA_TYPE) ((i*j+1) % ni);
+   for (i = 0; i < nk; i++)
+     for (j = 0; j < nj; j++)
+-      B[i][j] = (DATA_TYPE) (i*(j+1) % nj) / nj;
++      B[i][j] = (DATA_TYPE) (i*(j+1) % nj);
+   for (i = 0; i < nj; i++)
+     for (j = 0; j < nl; j++)
+-      C[i][j] = (DATA_TYPE) ((i*(j+3)+1) % nl) / nl;
++      C[i][j] = (DATA_TYPE) ((i*(j+3)+1) % nl);
+   for (i = 0; i < ni; i++)
+     for (j = 0; j < nl; j++)
+-      D[i][j] = (DATA_TYPE) (i*(j+2) % nk) / nk;
++      D[i][j] = (DATA_TYPE) (i*(j+2) % nk);
+ }
+ 
+ 
