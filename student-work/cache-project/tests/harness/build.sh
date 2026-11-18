@@ -38,7 +38,7 @@ riscv|riscv-dump)
     riscv64-unknown-elf-gcc $COMMON $EXTRA -fno-builtin-printf \
         -march=rv64imafd -mabi=lp64d -mcmodel=medany -specs=htif_nano.specs \
         -DPOLYBENCH_TIME -DPB_KERNEL="\"$K\"" -DPB_SIZE="\"$S\"" \
-        "$SRC" "$HERE/polybench_bm.c" -o "$OUT/riscv/$N.riscv" -static -T htif.ld
+        "$SRC" "$HERE/polybench_bm.c" -o "$OUT/riscv/$N.riscv" -static -T htif.ld -Wl,--defsym=__heap_size=0x100000   # htif.ld default heap is 128K; trisolv/lu S4 need more
     echo "$OUT/riscv/$N.riscv";;
 host-dump)
     mkdir -p "$OUT/host"
