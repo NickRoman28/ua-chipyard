@@ -9,14 +9,16 @@ L1 D$ capacity.
 Capacity = sets * ways * block = 64 * 4 * 64 = 16384 B (all configs compared
 are 16 KiB). Element = int = 4 B. footprint(n) counts every byte the kernel
 touches; n is the integer that puts footprint(n) closest to ratio * capacity.
-Tags: S1=0.5x  S2=1x  S3=2x  S4=4x.
+Tags: S1=0.5x  S2=1x  S3=2x  (default sweep).  S4=4x is opt-in (EXTRA_SIZES):
+it adds ~20M instructions per config (lu S4 alone is ~77 min in Verilator).
 """
 import sys
 
 CAPACITY = 64 * 4 * 64
 E = 4
 TSTEPS = 4
-SIZES = {"S1": 0.5, "S2": 1.0, "S3": 2.0, "S4": 4.0}
+SIZES = {"S1": 0.5, "S2": 1.0, "S3": 2.0}      # default sweep
+EXTRA_SIZES = {"S4": 4.0}                        # opt-in, build.sh/defs still accept it
 
 def sq(*names):
     return lambda n: {k: n for k in names}
@@ -62,7 +64,7 @@ def pick_n(kernel, ratio):
     return min(range(4, 1024), key=lambda n: abs(fp(n) - target))
 
 def defs(kernel, size):
-    n = pick_n(kernel, SIZES[size])
+    n = pick_n(kernel, {**SIZES, **EXTRA_SIZES}[size])
     return KERNELS[kernel][1](n)
 
 if __name__ == "__main__":
