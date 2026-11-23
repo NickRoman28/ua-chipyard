@@ -18,6 +18,7 @@ Steps (default: all, in order):
     run      Verilator, one process per (config, kernel, size), in parallel,
              program fast-loaded with +loadmem (identical cycles, ~2x faster)
     csv      parse every RESULT line under results/raw/ into results/results.csv
+    plot     plot_results.py: IEEE-style figures in results/figures/ + summary CSVs
 
 Resumable: a (config, kernel, size) whose raw log already holds a RESULT line
 is skipped unless --force.
@@ -366,6 +367,15 @@ def step_run(cfgs, kernels, sizes, jobs, force, timeout_s, dry):
             ", ".join(f"{c.key}/{k}/{s}" for c, k, s in failures))
 
 
+def step_plot():
+    p = subprocess.run([sys.executable, "-I", str(HERE / "plot_results.py"), "--csv", str(CSV_PATH)],
+                       capture_output=True, text=True)
+    if p.returncode != 0:
+        log("plot: FAILED (is matplotlib installed for this python?): " + p.stderr[-600:])
+    else:
+        log("plot: figures and summary tables written under results/")
+
+
 def step_csv(cfgs):
     kernel_order = {k: i for i, k in enumerate(pbsizes.KERNELS)}
     size_order = {s: i for i, s in enumerate(SIZES_ALL)}
@@ -400,7 +410,7 @@ def main():
     ap.add_argument("--kernels", nargs="+", default=list(pbsizes.KERNELS))
     ap.add_argument("--sizes", nargs="+", default=list(pbsizes.SIZES),
                     help="default S1 S2 S3; S4 (4x) is opt-in")
-    ap.add_argument("--steps", default="prepare,build,bins,spike,check,run,csv")
+    ap.add_argument("--steps", default="prepare,build,bins,spike,check,run,csv,plot")
     ap.add_argument("--jobs", type=int, default=max(1, min(16, (os.cpu_count() or 8) - 4)),
                     help="parallel simulations")
     ap.add_argument("--build-jobs", type=int, default=10, help="make -j for simulator builds")
@@ -436,7 +446,7 @@ def main():
 
     steps = a.steps.split(",")
     for s in steps:
-        if s not in ("prepare", "build", "bins", "spike", "check", "run", "csv"):
+        if s not in ("prepare", "build", "bins", "spike", "check", "run", "csv", "plot"):
             sys.exit(f"unknown step {s}")
     if a.dry_run and "run" in steps:
         steps = [s for s in steps if s in ("bins", "spike", "run")]   # just enough to rank jobs
@@ -456,6 +466,8 @@ def main():
         step_run(cfgs, a.kernels, a.sizes, a.jobs, a.force, a.timeout_hours * 3600, a.dry_run)
     if "csv" in steps:
         step_csv(cfgs if a.configs is not None else REGISTRY)
+    if "plot" in steps:
+        step_plot()
 
 
 if __name__ == "__main__":
