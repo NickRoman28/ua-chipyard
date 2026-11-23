@@ -20,10 +20,10 @@ DEFS=$($PY -I "$HERE/sizes.py" defs "$K" "$S")
 KDIR=$(dirname "$SRC")
 
 if [ -f "$HERE/patches/$K-int.patch" ]; then
-    mkdir -p "$OUT/src/$K"
-    tr -d '' < "$SRC" > "$OUT/src/$K/$(basename "$SRC")"   # submodule may be CRLF (autocrlf)
-    patch -s "$OUT/src/$K/$(basename "$SRC")" "$HERE/patches/$K-int.patch"
-    SRC=$OUT/src/$K/$(basename "$SRC")
+    mkdir -p "$OUT/src/${K}_$S"
+    tr -d '' < "$SRC" > "$OUT/src/${K}_$S/$(basename "$SRC")"   # submodule may be CRLF (autocrlf)
+    patch -s "$OUT/src/${K}_$S/$(basename "$SRC")" "$HERE/patches/$K-int.patch"
+    SRC=$OUT/src/${K}_$S/$(basename "$SRC")
 fi
 
 COMMON="-std=gnu99 -O2 -fwrapv -fno-common -DDATA_TYPE_IS_INT -include $HERE/pb_int.h \

@@ -14,7 +14,7 @@
 #include "perf.h"
 
 #ifndef PB_POLLUTE_BYTES
-#define PB_POLLUTE_BYTES 65536      /* 4x the 16 KiB D$ */
+#define PB_POLLUTE_BYTES 32768      /* 4x the 8 KiB D$ */
 #endif
 
 /* ---- allocation: same 4096-byte alignment as upstream posix_memalign ---- */

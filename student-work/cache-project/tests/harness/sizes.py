@@ -6,15 +6,15 @@ L1 D$ capacity.
     python3 sizes.py defs gemm S1     # -D flags for one kernel/size
     python3 sizes.py path gemm        # kernel .c path relative to polybench/
 
-Capacity = sets * ways * block = 64 * 4 * 64 = 16384 B (all configs compared
-are 16 KiB). Element = int = 4 B. footprint(n) counts every byte the kernel
+Capacity = sets * ways * block = 8192 B: every config compared is 8 KiB
+(Rocket caps the D$ at 64 sets, so a 2-way cache cannot exceed 8 KiB). Element = int = 4 B. footprint(n) counts every byte the kernel
 touches; n is the integer that puts footprint(n) closest to ratio * capacity.
 Tags: S1=0.5x  S2=1x  S3=2x  (default sweep).  S4=4x is opt-in (EXTRA_SIZES):
 it adds ~20M instructions per config (lu S4 alone is ~77 min in Verilator).
 """
 import sys
 
-CAPACITY = 64 * 4 * 64
+CAPACITY = 32 * 4 * 64
 E = 4
 TSTEPS = 4
 SIZES = {"S1": 0.5, "S2": 1.0, "S3": 2.0}      # default sweep

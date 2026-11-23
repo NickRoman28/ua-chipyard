@@ -12,6 +12,7 @@ Steps (default: all, in order):
     prepare  install SRRIP rocket-chip sources + link student configs into chipyard
     build    `make CONFIG=<X>` once per config (skipped if up to date)
     bins     build every kernel x size RISC-V binary (tests/harness/build.sh)
+    check    build array-dump variants; Spike output must equal an x86 host build
     spike    run each binary on Spike: exact instret, used for scheduling and
              as a check that Verilator retires the same instruction count
     run      Verilator, one process per (config, kernel, size), in parallel,
@@ -23,7 +24,7 @@ is skipped unless --force.
 
 ADDING A POLICY / CONFIG: add one Cfg(...) line to REGISTRY below (and the Scala
 class to a file in CONFIG_SCALA). The default set is the 3 policies x {2,4,8} ways
-grid (9 configs, all 16 KiB). srrip16 and baseline are registered but opt-in:
+grid (9 configs, all 8 KiB). srrip16 and baseline are registered but opt-in:
 `--configs srrip16`, or `--configs all`.
 """
 import argparse
@@ -83,17 +84,17 @@ class Cfg:
 
 # Order here is the order rows appear in results.csv.
 REGISTRY = [
-    Cfg("random2", "Random2WayConfig", "random", 128, 2),
-    Cfg("random4", "Random4WayConfig", "random",  64, 4),
-    Cfg("random8", "Random8WayConfig", "random",  32, 8),
-    Cfg("lru2",    "LRU2WayConfig",    "lru",    128, 2),
-    Cfg("lru4",    "LRU4WayConfig",    "lru",     64, 4),
-    Cfg("lru8",    "LRU8WayConfig",    "lru",     32, 8),
-    Cfg("srrip2",  "SRRIP2WayConfig",  "srrip",  128, 2),
-    Cfg("srrip4",  "SRRIP4WayConfig",  "srrip",   64, 4),
-    Cfg("srrip8",  "SRRIP8WayConfig",  "srrip",   32, 8),
-    Cfg("srrip16", "SRRIP16WayConfig", "srrip",   16, 16, default=False),
-    Cfg("baseline", "BaselineConfig",  "random",  64, 1, default=False,
+    Cfg("random2", "Random2WayConfig", "random", 64, 2),
+    Cfg("random4", "Random4WayConfig", "random", 32, 4),
+    Cfg("random8", "Random8WayConfig", "random", 16, 8),
+    Cfg("lru2",    "LRU2WayConfig",    "lru",    64, 2),
+    Cfg("lru4",    "LRU4WayConfig",    "lru",    32, 4),
+    Cfg("lru8",    "LRU8WayConfig",    "lru",    16, 8),
+    Cfg("srrip2",  "SRRIP2WayConfig",  "srrip",  64, 2),
+    Cfg("srrip4",  "SRRIP4WayConfig",  "srrip",  32, 4),
+    Cfg("srrip8",  "SRRIP8WayConfig",  "srrip",  16, 8),
+    Cfg("srrip16", "SRRIP16WayConfig", "srrip",   8, 16, default=False),
+    Cfg("baseline", "BaselineConfig",  "random", 64, 1, default=False,
         note="4 KiB direct-mapped; NOT capacity-comparable, reference only"),
 ]
 BY_KEY = {c.key: c for c in REGISTRY}
@@ -248,6 +249,42 @@ def step_spike(kernels, sizes, jobs):
     log("spike: all kernel/size binaries run and report RESULT")
 
 
+def step_check(kernels, sizes, jobs):
+    """Correctness: array dump from Spike must equal an x86 host build, byte for byte."""
+    (OUT / "check").mkdir(parents=True, exist_ok=True)
+
+    def one(ks):
+        k, s = ks
+        sp = sh(f"OUT={OUT} PY=python3 {HARNESS}/build.sh riscv-dump {k} {s} && "
+                f"OUT={OUT} PY=python3 {HARNESS}/build.sh host-dump {k} {s}")
+        if sp.returncode != 0:
+            return k, s, f"build failed: {sp.stdout[-400:]}"
+        h = subprocess.run([str(OUT / "host" / f"{k}_{s}")], capture_output=True, text=True, timeout=300)
+        r = sh(f"timeout 600 spike --isa={SPIKE_ISA} {OUT}/riscv/{k}_{s}_dump.riscv")
+        spike_dump = "".join(l + "\n" for l in r.stdout.splitlines() if not l.startswith("RESULT"))
+        if h.returncode != 0:
+            return k, s, f"host build exited {h.returncode}"
+        if "".join(h.stderr) != spike_dump:
+            (OUT / "check" / f"{k}_{s}.host").write_text(h.stderr)
+            (OUT / "check" / f"{k}_{s}.spike").write_text(spike_dump)
+            return k, s, "DUMP MISMATCH (see results/build/check/)"
+        n = sum(1 for t in h.stderr.split() if re.fullmatch(r"-?[1-9]\d*", t))
+        if n == 0:
+            return k, s, "dump is all zeros - check is vacuous"
+        return k, s, None
+
+    bad = []
+    with ThreadPoolExecutor(max_workers=min(jobs, 8)) as ex:
+        for f in as_completed([ex.submit(one, (k, s)) for k in kernels for s in sizes]):
+            k, s, err = f.result()
+            if err:
+                bad.append((k, s, err))
+                log(f"check: FAIL {k} {s}: {err}")
+    if bad:
+        sys.exit(f"check: {len(bad)} kernel/size combinations failed correctness")
+    log(f"check: Spike == x86 host for all {len(kernels) * len(sizes)} kernel/size combinations")
+
+
 def spike_instret(k, s):
     r = parse_result(spike_path(k, s).read_text()) if spike_path(k, s).exists() else None
     return r["instret"] if r else None
@@ -363,7 +400,7 @@ def main():
     ap.add_argument("--kernels", nargs="+", default=list(pbsizes.KERNELS))
     ap.add_argument("--sizes", nargs="+", default=list(pbsizes.SIZES),
                     help="default S1 S2 S3; S4 (4x) is opt-in")
-    ap.add_argument("--steps", default="prepare,build,bins,spike,run,csv")
+    ap.add_argument("--steps", default="prepare,build,bins,spike,check,run,csv")
     ap.add_argument("--jobs", type=int, default=max(1, min(16, (os.cpu_count() or 8) - 4)),
                     help="parallel simulations")
     ap.add_argument("--build-jobs", type=int, default=10, help="make -j for simulator builds")
@@ -399,7 +436,7 @@ def main():
 
     steps = a.steps.split(",")
     for s in steps:
-        if s not in ("prepare", "build", "bins", "spike", "run", "csv"):
+        if s not in ("prepare", "build", "bins", "spike", "check", "run", "csv"):
             sys.exit(f"unknown step {s}")
     if a.dry_run and "run" in steps:
         steps = [s for s in steps if s in ("bins", "spike", "run")]   # just enough to rank jobs
@@ -413,6 +450,8 @@ def main():
         step_bins(a.kernels, a.sizes, a.jobs)
     if "spike" in steps:
         step_spike(a.kernels, a.sizes, a.jobs)
+    if "check" in steps:
+        step_check(a.kernels, a.sizes, a.jobs)
     if "run" in steps:
         step_run(cfgs, a.kernels, a.sizes, a.jobs, a.force, a.timeout_hours * 3600, a.dry_run)
     if "csv" in steps:
