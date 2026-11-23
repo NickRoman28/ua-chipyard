@@ -22,8 +22,9 @@ Resumable: a (config, kernel, size) whose raw log already holds a RESULT line
 is skipped unless --force.
 
 ADDING A POLICY / CONFIG: add one Cfg(...) line to REGISTRY below (and the Scala
-class to a file in CONFIG_SCALA). Random4/LRU4 are already registered but are
-not in the default set - select them with `--configs random4 lru4` or `--configs all`.
+class to a file in CONFIG_SCALA). The default set is the 3 policies x {2,4,8} ways
+grid (9 configs, all 16 KiB). srrip16 and baseline are registered but opt-in:
+`--configs srrip16`, or `--configs all`.
 """
 import argparse
 import csv
@@ -82,12 +83,16 @@ class Cfg:
 
 # Order here is the order rows appear in results.csv.
 REGISTRY = [
-    Cfg("random4", "Random4WayConfig", "random", 64, 4, default=False),
-    Cfg("lru4",    "LRU4WayConfig",    "lru",    64, 4, default=False),
-    Cfg("srrip2",  "SRRIP2WayConfig",  "srrip", 128, 2),
-    Cfg("srrip4",  "SRRIP4WayConfig",  "srrip",  64, 4),
-    Cfg("srrip8",  "SRRIP8WayConfig",  "srrip",  32, 8),
-    Cfg("srrip16", "SRRIP16WayConfig", "srrip",  16, 16),
+    Cfg("random2", "Random2WayConfig", "random", 128, 2),
+    Cfg("random4", "Random4WayConfig", "random",  64, 4),
+    Cfg("random8", "Random8WayConfig", "random",  32, 8),
+    Cfg("lru2",    "LRU2WayConfig",    "lru",    128, 2),
+    Cfg("lru4",    "LRU4WayConfig",    "lru",     64, 4),
+    Cfg("lru8",    "LRU8WayConfig",    "lru",     32, 8),
+    Cfg("srrip2",  "SRRIP2WayConfig",  "srrip",  128, 2),
+    Cfg("srrip4",  "SRRIP4WayConfig",  "srrip",   64, 4),
+    Cfg("srrip8",  "SRRIP8WayConfig",  "srrip",   32, 8),
+    Cfg("srrip16", "SRRIP16WayConfig", "srrip",   16, 16, default=False),
     Cfg("baseline", "BaselineConfig",  "random",  64, 1, default=False,
         note="4 KiB direct-mapped; NOT capacity-comparable, reference only"),
 ]
