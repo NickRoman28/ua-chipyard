@@ -11,6 +11,8 @@
 set -euo pipefail
 MODE=$1; K=$2; S=$3
 HERE=$(cd "$(dirname "$0")" && pwd)
+# Embench-iot benchmarks (kernel names "eb-<name>", single size E) use their own script.
+if [[ $K == eb-* && $MODE == riscv ]]; then exec "$HERE/build_embench.sh" "${K#eb-}"; fi
 PB=$HERE/../polybench
 OUT=${OUT:-$HERE/../../results/build}
 PY=${PY:-python3}
