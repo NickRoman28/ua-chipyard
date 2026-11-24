@@ -1,3 +1,6 @@
 [submodule "student-work/cache-project/tests/polybench"]
 	path = student-work/cache-project/tests/polybench
 	url = https://github.com/MatthiasJReisinger/PolyBenchC-4.2.1.git
+[submodule "student-work/cache-project/tests/embench"]
+	path = student-work/cache-project/tests/embench
+	url = https://github.com/embench/embench-iot.git
