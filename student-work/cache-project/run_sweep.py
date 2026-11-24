@@ -101,7 +101,16 @@ REGISTRY = [
 BY_KEY = {c.key: c for c in REGISTRY}
 BY_SCALA = {c.scala: c for c in REGISTRY}
 
-SIZES_ALL = {**pbsizes.SIZES, **pbsizes.EXTRA_SIZES}
+SIZES_ALL = {**pbsizes.SIZES, **pbsizes.EXTRA_SIZES, "E": 0}   # E = Embench (fixed-size, no scaling)
+
+# Embench-iot benchmarks whose data does not fit comfortably in the 8 KiB D$ (screened with
+# Spike's cache model, see docs/EMBENCH.md). Kernel name in the sweep is "eb-<name>", size "E".
+EMBENCH = ["matmult-int", "nettle-aes", "huffbench", "tarfind", "sglib-combined"]
+EB_KERNELS = [f"eb-{k}" for k in EMBENCH]
+
+
+def is_eb(kernel):
+    return kernel.startswith("eb-")
 RESULT_RE = re.compile(
     r"RESULT kernel=(\S+) size=(\S+) cycles=(\d+) instret=(\d+) dmiss=(\d+) imiss=(\d+)")
 SPIKE_ISA = "rv64imafdc_zicntr_zihpm"     # needs C (toolchain emits RVC) + counter extensions
@@ -210,7 +219,8 @@ def step_build(cfgs, build_jobs, force):
 
 
 def _bin_inputs_mtime():
-    files = [HARNESS / n for n in ("build.sh", "sizes.py", "perf.h", "pb_int.h", "polybench_bm.c")]
+    files = [HARNESS / n for n in ("build.sh", "build_embench.sh", "sizes.py", "perf.h", "pb_int.h",
+                                   "polybench_bm.c", "embench_bm.c")]
     files += list((HARNESS / "patches").glob("*.patch"))
     return max(f.stat().st_mtime for f in files)
 
@@ -256,6 +266,9 @@ def step_check(kernels, sizes, jobs):
 
     def one(ks):
         k, s = ks
+        if is_eb(k):     # Embench checks its own result: require VERIFY ok=1 on Spike
+            r = sh(f"timeout 600 spike --isa={SPIKE_ISA} {bin_path(k, s)}")
+            return k, s, None if f"VERIFY kernel={k} ok=1" in r.stdout else "Embench verify_benchmark failed"
         sp = sh(f"OUT={OUT} PY=python3 {HARNESS}/build.sh riscv-dump {k} {s} && "
                 f"OUT={OUT} PY=python3 {HARNESS}/build.sh host-dump {k} {s}")
         if sp.returncode != 0:
@@ -283,7 +296,8 @@ def step_check(kernels, sizes, jobs):
                 log(f"check: FAIL {k} {s}: {err}")
     if bad:
         sys.exit(f"check: {len(bad)} kernel/size combinations failed correctness")
-    log(f"check: Spike == x86 host for all {len(kernels) * len(sizes)} kernel/size combinations")
+    log(f"check: correctness verified for all {len(kernels) * len(sizes)} kernel/size combinations "
+        "(PolyBench: Spike == x86 host; Embench: built-in verify)")
 
 
 def spike_instret(k, s):
@@ -376,15 +390,15 @@ def step_plot():
         log("plot: figures and summary tables written under results/")
 
 
-def step_csv(cfgs):
-    kernel_order = {k: i for i, k in enumerate(pbsizes.KERNELS)}
+def step_csv(cfgs, suite):
+    kernel_order = {k: i for i, k in enumerate(list(pbsizes.KERNELS) + EB_KERNELS)}
     size_order = {s: i for i, s in enumerate(SIZES_ALL)}
     rows = []
     for ci, c in enumerate(cfgs):
         for lp in sorted((RAW / c.key).glob("*.log")) if (RAW / c.key).exists() else []:
             r = parse_result(lp.read_text(errors="replace"))
-            if not r:
-                continue
+            if not r or is_eb(r["kernel"]) != (suite == "embench"):
+                continue    # each suite has its own CSV
             ins = r["instret"]
             rows.append(dict(
                 config=c.scala, policy=c.policy, ways=c.ways, kernel=r["kernel"], size=r["size"],
@@ -394,12 +408,13 @@ def step_csv(cfgs):
                 _k=(ci, kernel_order.get(r["kernel"], 99), size_order.get(r["size"], 99))))
     rows.sort(key=lambda r: r["_k"])
     cols = ["config", "policy", "ways", "kernel", "size", "cycles", "instret", "dmiss", "imiss", "cpi", "dmpki"]
-    CSV_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with open(CSV_PATH, "w", newline="") as fh:
+    out = CSV_PATH if suite == "polybench" else CSV_PATH.with_name("results_embench.csv")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with open(out, "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore")
         w.writeheader()
         w.writerows(rows)
-    log(f"csv: {len(rows)} rows -> {CSV_PATH}")
+    log(f"csv: {len(rows)} rows -> {out}")
 
 
 # --------------------------------------------------------------------------- main
@@ -407,9 +422,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--configs", nargs="+", default=None,
                     help="registry keys (see --list) or 'all'; default = every default=True entry")
-    ap.add_argument("--kernels", nargs="+", default=list(pbsizes.KERNELS))
-    ap.add_argument("--sizes", nargs="+", default=list(pbsizes.SIZES),
-                    help="default S1 S2 S3; S4 (4x) is opt-in")
+    ap.add_argument("--suite", choices=["polybench", "embench"], default="polybench",
+                    help="which benchmark suite sets the default --kernels/--sizes and the output CSV")
+    ap.add_argument("--kernels", nargs="+", default=None,
+                    help="default: all PolyBench kernels, or the screened Embench set with --suite embench")
+    ap.add_argument("--sizes", nargs="+", default=None,
+                    help="PolyBench default S1 S2 S3 (S4 = 4x is opt-in); Embench is always E")
     ap.add_argument("--steps", default="prepare,build,bins,spike,check,run,csv,plot")
     ap.add_argument("--jobs", type=int, default=max(1, min(16, (os.cpu_count() or 8) - 4)),
                     help="parallel simulations")
@@ -433,8 +451,12 @@ def main():
     if bad:
         sys.exit(f"unknown config(s) {bad}; known: {list(BY_KEY)}")
     cfgs = [BY_KEY[k] for k in keys]
+    if a.kernels is None:
+        a.kernels = EB_KERNELS if a.suite == "embench" else list(pbsizes.KERNELS)
+    if a.sizes is None:
+        a.sizes = ["E"] if a.suite == "embench" else list(pbsizes.SIZES)
     for k in a.kernels:
-        if k not in pbsizes.KERNELS:
+        if k not in pbsizes.KERNELS and not (is_eb(k) and k[3:] in EMBENCH):
             sys.exit(f"unknown kernel {k}")
     for s in a.sizes:
         if s not in SIZES_ALL:
@@ -465,8 +487,8 @@ def main():
     if "run" in steps:
         step_run(cfgs, a.kernels, a.sizes, a.jobs, a.force, a.timeout_hours * 3600, a.dry_run)
     if "csv" in steps:
-        step_csv(cfgs if a.configs is not None else REGISTRY)
-    if "plot" in steps:
+        step_csv(cfgs if a.configs is not None else REGISTRY, a.suite)
+    if "plot" in steps and a.suite == "polybench":
         step_plot()
 
 
