@@ -1,0 +1,4 @@
+RESULT kernel=gemm size=S2 cycles=793138 instret=161734 dmiss=916 imiss=3
+%Warning: System has stack size 8192 kb which may be too small; suggest 'ulimit -c 11431' or larger
+[UART] UART0 is here (stdin/stdout).
+- /workspace/chipyard/sims/verilator/generated-src/chipyard.harness.TestHarness.SRRIP2WayConfig/gen-collateral/TestDriver.v:158: Verilog $finish
