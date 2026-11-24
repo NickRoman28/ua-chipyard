@@ -381,8 +381,12 @@ def step_run(cfgs, kernels, sizes, jobs, force, timeout_s, dry):
             ", ".join(f"{c.key}/{k}/{s}" for c, k, s in failures))
 
 
-def step_plot():
-    p = subprocess.run([sys.executable, "-I", str(HERE / "plot_results.py"), "--csv", str(CSV_PATH)],
+def step_plot(suite="polybench"):
+    if suite == "polybench":
+        script, csv_in = "plot_results.py", CSV_PATH
+    else:
+        script, csv_in = "plot_embench.py", CSV_PATH.with_name("results_embench.csv")
+    p = subprocess.run([sys.executable, "-I", str(HERE / script), "--csv", str(csv_in)],
                        capture_output=True, text=True)
     if p.returncode != 0:
         log("plot: FAILED (is matplotlib installed for this python?): " + p.stderr[-600:])
@@ -488,8 +492,8 @@ def main():
         step_run(cfgs, a.kernels, a.sizes, a.jobs, a.force, a.timeout_hours * 3600, a.dry_run)
     if "csv" in steps:
         step_csv(cfgs if a.configs is not None else REGISTRY, a.suite)
-    if "plot" in steps and a.suite == "polybench":
-        step_plot()
+    if "plot" in steps:
+        step_plot(a.suite)
 
 
 if __name__ == "__main__":
