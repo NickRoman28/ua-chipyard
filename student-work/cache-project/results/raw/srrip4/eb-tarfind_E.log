@@ -1,0 +1,5 @@
+RESULT kernel=eb-tarfind size=E cycles=9352862 instret=2494288 dmiss=3124 imiss=9
+VERIFY kernel=eb-tarfind ok=1
+%Warning: System has stack size 8192 kb which may be too small; suggest 'ulimit -c 11431' or larger
+[UART] UART0 is here (stdin/stdout).
+- /workspace/chipyard/sims/verilator/generated-src/chipyard.harness.TestHarness.SRRIP4WayConfig/gen-collateral/TestDriver.v:158: Verilog $finish

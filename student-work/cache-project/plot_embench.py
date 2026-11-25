@@ -56,7 +56,8 @@ def fig_summary(rows, outdir):
 def bars(rows, outdir, name, field, ylabel, invert_ratio=None):
     ways = sorted({k[1] for k in rows})
     ks = bench_list(rows)
-    pols = [p for p in pr.POLICIES if any(x[0] == p for x in rows)]
+    pols = [p for p in pr.POLICIES if any(x[0] == p for x in rows)
+            and not (invert_ratio is not None and p == "lru")]   # LRU is the 0% reference
     fig, axs = plt.subplots(len(ways), 1, figsize=(pr.COL2, 1.5 * len(ways) + 0.4), sharex=True)
     axs = np.atleast_1d(axs)
     width = 0.8 / len(pols)
