@@ -1,0 +1,5 @@
+RESULT kernel=eb-nettle-aes size=E cycles=5952914 instret=5028091 dmiss=13309 imiss=375
+VERIFY kernel=eb-nettle-aes ok=1
+%Warning: System has stack size 8192 kb which may be too small; suggest 'ulimit -c 11432' or larger
+[UART] UART0 is here (stdin/stdout).
+- /workspace/chipyard/sims/verilator/generated-src/chipyard.harness.TestHarness.Random8WayConfig/gen-collateral/TestDriver.v:158: Verilog $finish

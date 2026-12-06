@@ -1,0 +1,4 @@
+RESULT kernel=jacobi-2d size=S3 cycles=1276319 instret=253569 dmiss=1980 imiss=5
+%Warning: System has stack size 8192 kb which may be too small; suggest 'ulimit -c 11431' or larger
+[UART] UART0 is here (stdin/stdout).
+- /workspace/chipyard/sims/verilator/generated-src/chipyard.harness.TestHarness.LRU2WayConfig/gen-collateral/TestDriver.v:158: Verilog $finish

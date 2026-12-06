@@ -1,0 +1,5 @@
+RESULT kernel=eb-matmult-int size=E cycles=28582881 instret=3181452 dmiss=14235 imiss=6
+VERIFY kernel=eb-matmult-int ok=1
+%Warning: System has stack size 8192 kb which may be too small; suggest 'ulimit -c 11432' or larger
+[UART] UART0 is here (stdin/stdout).
+- /workspace/chipyard/sims/verilator/generated-src/chipyard.harness.TestHarness.Random8WayConfig/gen-collateral/TestDriver.v:158: Verilog $finish

@@ -1,0 +1,17 @@
+--- bicg.c
++++ bicg.c
+@@ -31,11 +31,11 @@
+   int i, j;
+ 
+   for (i = 0; i < m; i++)
+-    p[i] = (DATA_TYPE)(i % m) / m;
++    p[i] = (DATA_TYPE)(i % m);
+   for (i = 0; i < n; i++) {
+-    r[i] = (DATA_TYPE)(i % n) / n;
++    r[i] = (DATA_TYPE)(i % n);
+     for (j = 0; j < m; j++)
+-      A[i][j] = (DATA_TYPE) (i*(j+1) % n)/n;
++      A[i][j] = (DATA_TYPE) (i*(j+1) % n);
+   }
+ }
+ 

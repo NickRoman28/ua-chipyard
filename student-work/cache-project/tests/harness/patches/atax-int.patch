@@ -1,0 +1,11 @@
+--- atax.c
++++ atax.c
+@@ -35,7 +35,7 @@
+       x[i] = 1 + (i / fn);
+   for (i = 0; i < m; i++)
+     for (j = 0; j < n; j++)
+-      A[i][j] = (DATA_TYPE) ((i+j) % n) / (5*m);
++      A[i][j] = (DATA_TYPE) ((i+j) % n);
+ }
+ 
+ 
