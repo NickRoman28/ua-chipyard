@@ -1,0 +1,5 @@
+RESULT kernel=eb-huffbench size=E cycles=4638397 instret=3013861 dmiss=2858 imiss=42
+VERIFY kernel=eb-huffbench ok=1
+%Warning: System has stack size 8192 kb which may be too small; suggest 'ulimit -c 11431' or larger
+[UART] UART0 is here (stdin/stdout).
+- /workspace/chipyard/sims/verilator/generated-src/chipyard.harness.TestHarness.LRU4WayConfig/gen-collateral/TestDriver.v:158: Verilog $finish

@@ -1,0 +1,4 @@
+RESULT kernel=atax size=S2 cycles=180465 instret=35838 dmiss=346 imiss=5
+%Warning: System has stack size 8192 kb which may be too small; suggest 'ulimit -c 11431' or larger
+[UART] UART0 is here (stdin/stdout).
+- /workspace/chipyard/sims/verilator/generated-src/chipyard.harness.TestHarness.SRRIP2WayConfig/gen-collateral/TestDriver.v:158: Verilog $finish
